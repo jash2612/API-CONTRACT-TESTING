@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: contract-verifier-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: contract-verifier
+      auto-offset-reset: earliest
+
+  api-hub:
+    base-url: ${API_HUB_URL:http://api-hub:8080}
+
+contract-testing:
+  schedule:
+    cron: "0 0 2 * * *"   # Daily at 2:00 AM
+
+  api:
+    contracts:
+      - name: "customer-account-balance"
+        method: "GET"
+        endpoint: "/v1/customers/{customerId}/accounts/{accountId}"
+        pathVariables:
+          customerId: "CUST-TEST-001"
+          accountId: "ACC-TEST-001"
+        expectedStatusCode: 200
+        responseJsonSchema: |
+          {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "accountId": {"type": "string"},
+              "customerId": {"type": "string"},
+              "balance": {"type": "number"},
+              "currency": {"type": "string"},
+              "status": {"type": "string"}
+            },
+            "required": ["accountId", "customerId", "balance", "currency", "status"]
+          }
+
+  kafka:
+    contracts:
+      - name: "account-created-event"
+        topic: "banking.events.account.created"
+        eventType: "producer"
+        sampleKey: "CUST-TEST-001"
+        samplePayload: |
+          {"eventId":"EVT-001","accountId":"ACC-001","customerId":"CUST-001","createdAt":"2026-03-27T12:00:00Z","balance":5000.00}
+        valueJsonSchema: |
+          {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "eventId": {"type": "string"},
+              "accountId": {"type": "string"},
+              "customerId": {"type": "string"},
+              "createdAt": {"type": "string"},
+              "balance": {"type": "number"}
+            },
+            "required": ["eventId", "accountId", "customerId", "createdAt"]
+          }
